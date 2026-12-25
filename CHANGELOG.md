@@ -1,5 +1,13 @@
 # Changelog
 
+## v2.2.1
+* Fix `import SecretColors` failing under `python -OO` (stripped docstrings).
+* `BrewerMap` and `TableauMap` deprecation warnings now point at the calling code,
+  so they are no longer hidden by Python's default warning filters.
+* Clearer errors for a non-string palette name, an invalid hex color and an unknown color name.
+* Correct the `get_complementary`, `cmyk_to_cmy` and `rgb_to_hsv` docstrings, the
+  `rgb_to_rgb255` return annotation and the seeded `Palette.random()` example.
+
 ## v2.2.0
 * Correct alpha-first parsing, immutable color value representations, and transparent contrast checks.
 * Add `with_alpha()`, canonical hex serialization and alpha-aware, validated notebook swatches.

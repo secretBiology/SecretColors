@@ -1,12 +1,22 @@
 # Changelog
 
-## v2.2.1
+## v2.3.0
 * Fix `import SecretColors` failing under `python -OO` (stripped docstrings).
 * `BrewerMap` and `TableauMap` deprecation warnings now point at the calling code,
   so they are no longer hidden by Python's default warning filters.
 * Clearer errors for a non-string palette name, an invalid hex color and an unknown color name.
 * Correct the `get_complementary`, `cmyk_to_cmy` and `rgb_to_hsv` docstrings, the
   `rgb_to_rgb255` return annotation and the seeded `Palette.random()` example.
+* `ColorWheel.analogous(loc="last")` now puts the base color last; an unknown `loc` raises `ValueError`.
+* `Palette.random_gradient()` no longer returns identical colors when it starts from a gray,
+  black or white. Seeded sequences are otherwise unchanged.
+* Hex parsing rejects signs, spaces and underscores (`"#+f+f+f"`, `"#-1-1-1"`) instead of
+  returning wrong or negative channels.
+* `Palette.sample(name, 1)` and `cmaps.colors(name, n=1)` return the default shade instead of
+  the darkest one; with `start`/`end` they return the first shade of the range.
+* Unknown keyword arguments to `Palette()` emit `DeprecationWarning` instead of being silently
+  ignored, and will be an error in the next major release.
+* See the upgrade guide for these behavior changes.
 
 ## v2.2.0
 * Correct alpha-first parsing, immutable color value representations, and transparent contrast checks.

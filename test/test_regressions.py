@@ -15,7 +15,8 @@ from SecretColors import Palette, ColorMap, ColorWheel, cmaps, distinct_colors, 
 from SecretColors.cmaps import BrewerMap
 from SecretColors.data.constants import ALL_PALETTES
 from SecretColors.models.objects import ColorString, ColorTuple, ColorList
-from SecretColors.utils import contrast_ratio, is_readable, mix, composite
+from SecretColors.utils import (contrast_ratio, is_readable, mix, composite,
+                                delta_e, get_complementary, hex_to_rgb)
 from SecretColors.selection import DistinctnessWarning
 
 
@@ -282,3 +283,64 @@ def test_error_messages_name_the_real_problem():
         ColorWheel("red")
     with pytest.raises(KeyError, match="names are case sensitive"):
         Palette().get("Aquamarine")
+
+
+def test_analogous_places_base_color_where_asked():
+    cw = ColorWheel("#fa4d56")
+    assert cw.analogous("first") == ["#fa4d56", "#fa9b4d", "#faf14d"]
+    assert cw.analogous("middle") == ["#fa9b4d", "#fa4d56", "#fa4dac"]
+    assert cw.analogous("last") == ["#f14dfa", "#fa4dac", "#fa4d56"]
+    # the previous order of loc="last" stays reachable
+    assert cw.analogous("last", reverse=True) == ["#fa4d56", "#fa4dac", "#f14dfa"]
+    assert cw.analogous(" L ") == cw.analogous("last")
+    with pytest.raises(ValueError, match="'loc' should be one of"):
+        cw.analogous("bogus")
+
+
+@pytest.mark.parametrize("name", ALL_PALETTES)
+def test_random_gradient_is_never_flat(name):
+    for seed in range(100):
+        gradient = Palette(name, seed=seed).random_gradient(5)
+        assert len(set(gradient)) > 1, seed
+        opposite = get_complementary(gradient[0])
+        if delta_e(gradient[0], opposite) >= 10:
+            assert gradient[-1] == opposite, seed
+
+
+@pytest.mark.parametrize("bad", ["#+f+f+f", "#-1-1-1", "# f f f", "#ff 00 0", "red"])
+def test_hex_parsing_rejects_what_int_tolerates(bad):
+    from SecretColors.utils import hex_to_hsl, hex_to_lab
+    for parse in (hex_to_rgb, hex_to_hsl, hex_to_lab, ColorWheel):
+        with pytest.raises(ValueError, match="is an invalid hex color"):
+            parse(bad)
+
+
+def test_hex_parsing_still_accepts_valid_spellings():
+    assert hex_to_rgb(" #FA4D56 ") == hex_to_rgb("fa4d56") == (250 / 255, 77 / 255, 86 / 255)
+    assert hex_to_rgb("#fff") == (1.0, 1.0, 1.0)
+    assert hex_to_rgb("#fa4d5680") == (250 / 255, 77 / 255, 86 / 255, 128 / 255)
+
+
+def test_single_sample_is_the_default_shade():
+    p = Palette()
+    assert p.sample("red", 1) == [p.red()]
+    assert cmaps.colors("greens", n=1) == [p.green()]
+    assert cmaps.colors("teal", palette="material", n=1) == [Palette("material").teal()]
+    # an explicit range starts at its first shade, like numpy.linspace
+    assert p.sample("red", 1, start=20, end=60) == [p.red(shade=20)]
+    assert p.sample("red", 1, end=60) == [p.red(shade=min(p.shades))]
+    assert cmaps.colors("greens", n=1, start=20, end=60) == [p.green(shade=20)]
+    assert cmaps.colors("Spectral", n=1) == cmaps.colors("Spectral")[:1]
+    # larger counts are untouched
+    assert p.sample("red", 3) == p.red(n=3)
+
+
+def test_unknown_palette_keywords_warn():
+    with pytest.warns(DeprecationWarning, match=r"unexpected keyword argument\(s\) \['colour_mode'\]") as caught:
+        p = Palette("ibm", colour_mode="rgb")
+    assert caught[0].filename == __file__
+    assert "next major release" in str(caught[0].message)
+    assert p.color_mode == "hex"
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        Palette("ibm", color_mode="rgb", seed=1, show_warning=False)

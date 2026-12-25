@@ -1,5 +1,20 @@
 # Upgrading
 
+## Upgrading to 2.3: corrections
+
+These fix wrong results, so a few calls return something different.
+
+| Before | Now | What to do |
+|---|---|---|
+| `ColorWheel.analogous(loc="last")` returned the base color first | Base color is last: base−60°, base−30°, base | Use `analogous("last", reverse=True)` for the old order |
+| An unknown `loc` behaved like `"first"` | Raises `ValueError` | Use `"first"`, `"middle"` or `"last"` |
+| `Palette.random_gradient()` returned identical colors when it started from a gray, black or white | The second random color is the other end of the gradient | Nothing. Other seeded results and the generator state are unchanged |
+| `hex_to_rgb("#+f+f+f")` was parsed and `"#-1-1-1"` gave negative channels | Raises `ValueError` | Pass a valid hex color |
+| `Palette.sample(name, 1)` and `cmaps.colors("greens", n=1)` returned the darkest shade | The default shade, or the first shade of the range when `start`/`end` is given | Use `p.color(name, shade=max(p.shades))` for the old color |
+| Unknown keywords such as `Palette(colour_mode="rgb")` were silently ignored | `DeprecationWarning`; an error in the next major release | Fix the spelling |
+
+---
+
 ## Upgrading to 2.2: compatibility and correctness
 
 Default opaque palette colors, curated colormap samples, seeded random

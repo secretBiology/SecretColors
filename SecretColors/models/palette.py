@@ -27,7 +27,7 @@ from SecretColors.helpers.logging import Log
 from SecretColors.models.base import Color
 from SecretColors.models.objects import (ColorList, ColorString,
                                          ColorTuple, _swatch_html)
-from SecretColors.utils import get_complementary, color_in_between
+from SecretColors.utils import get_complementary, color_in_between, delta_e
 
 
 def _get_palette(name: str) -> ParentPalette:
@@ -64,7 +64,7 @@ def _linspace(st, sp, n):
     Taken from : https://stackoverflow.com/a/12334459
     """
     if n == 1:
-        yield sp
+        yield st
         return
     h = (sp - st) / (n - 1)
     for i in range(n):
@@ -162,7 +162,8 @@ class Palette:
         :param seed: Seed for the random number generator of this palette.
             Global :mod:`random` state is never modified.
         :param log: Log Object
-        :param kwargs: Other Arguments (useful if you are subclassing)
+        :param kwargs: Unrecognized arguments are ignored with a
+            DeprecationWarning and will be an error in the next major release.
         """
 
         _validate_object(name, str, "name")
@@ -185,6 +186,12 @@ class Palette:
                            exception=ValueError)
 
         _param_deprecation(self.log, "allow_gray_shades", **kwargs)
+        unknown = sorted(k for k in kwargs if k != "allow_gray_shades")
+        if unknown:
+            warnings.warn(f"Palette() got unexpected keyword argument(s) {unknown}, "
+                          "which are ignored. Check the spelling; this will be an "
+                          "error in the next major release.",
+                          DeprecationWarning, stacklevel=2)
 
         self.log.info(f"New '{name}' palette is initialized successfully.")
         self._palette = None
@@ -462,9 +469,15 @@ class Palette:
     def sample(self, name: str, n: int, *, start: float = None,
                end: float = None, space: str = "rgb", alpha: float = None,
                fallback: bool = True) -> ColorList:
-        """Return exactly ``n`` colors, always as a ColorList (including n=1)."""
+        """Return exactly ``n`` colors, always as a ColorList (including n=1).
+
+        A single color is the default shade, or the first shade of the range
+        when ``start`` or ``end`` is given.
+        """
         n = count(n)
         color = self.resolve(name, fallback=fallback).color
+        if n == 1 and start is None and end is None:
+            return self._send([color.shade(color.default, space=space)], alpha=alpha)
         low, high = self._shade_range(start, end)
         return self._send([color.shade(s, space=space) for s in _linspace(low, high, n)],
                           alpha=alpha)
@@ -616,7 +629,9 @@ class Palette:
         :param alpha: Alpha value between 0-1 (will ne applied to all colors)
         :param print_colors: If True, prints colors on the console
         :param complementary: If True, generates gradient between two
-            complementary colors. (default: True)
+            complementary colors. Grays, black and white have no visible
+            complement, so a second random color is used for them.
+            (default: True)
         :param kwargs: Other named arguments
         :return: List of colors representing gradient
         """
@@ -630,7 +645,11 @@ class Palette:
             shade = self._value.get_core_shade()
         colors = [x.shade(shade) for x in colors]
         if complementary:
-            colors[1] = ColorString(get_complementary(colors[0]))
+            opposite = ColorString(get_complementary(colors[0]))
+            # Grays are their own complement; the second random color is
+            # kept for them, without drawing again from the generator.
+            if delta_e(colors[0], opposite) >= 10:
+                colors[1] = opposite
 
         if n < 3:
             return self._send(colors[:n], alpha=alpha,

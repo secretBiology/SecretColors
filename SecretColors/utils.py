@@ -52,9 +52,14 @@ def _validate255(*args):
 def _sanitize_hex(hex_string: str):
     if not isinstance(hex_string, str):
         raise TypeError("Expected a hex string")
+    original = hex_string
     hex_string = hex_string.strip().lower()
     if hex_string.startswith("#"):
         hex_string = hex_string[1:]
+
+    # int(x, 16) alone would also accept signs, spaces and underscores
+    if any(c not in "0123456789abcdef" for c in hex_string):
+        raise ValueError(f"{original} is an invalid hex color")
 
     if len(hex_string) in (3, 4):
         hex_string = "".join(c * 2 for c in hex_string)
@@ -388,14 +393,9 @@ def hex_to_rgb(hex_string: str):
     if hasattr(hex_string, "_value"):
         value = ColorValue.parse(hex_string)
         return value.rgba if len(hex_string) in (5, 9) else value.rgb
-    sanitized = _sanitize_hex(hex_string)
-    c = []
-    for x in range(0, len(sanitized), 2):
-        try:
-            c.append(int(sanitized[x: x + 2], 16) / 255)
-        except ValueError:
-            raise ValueError(f"{hex_string} is an invalid hex color") from None
-    return tuple(c)
+    hex_string = _sanitize_hex(hex_string)
+    return tuple(int(hex_string[x: x + 2], 16) / 255
+                 for x in range(0, len(hex_string), 2))
 
 
 def rgb_to_hsb(r, g, b):

@@ -358,30 +358,25 @@ class ColorWheel:
         colors can be decided by `loc` argument.
 
         :param loc: Location of current color in the analogous colors.
-            Available options: [first, middle, last]. (default: first)
+            Available options: [first, middle, last]. (default: first).
+            Any other value raises ValueError.
         :type loc: str
         :param reverse: If True, return list will be reversed.
         :type reverse: bool
         :return: List of 3 analogous colors
         """
-        factor = 1
-        if loc.strip().lower() in ["last", "l"]:
-            factor = -1
-        a1 = self._rotate(self.hue, 30 * factor)
-        a2 = self._rotate(self.hue, 60 * factor)
-        if loc.strip().lower() in ["middle", "m"]:
-            a2 = self._rotate(self.hue, -30)
-            colors = [
-                hsl_to_hex(a1, self.saturation, self.lightness),
-                self.color,
-                hsl_to_hex(a2, self.saturation, self.lightness)
-            ]
+        loc = loc.strip().lower()
+        if loc in ("first", "f"):
+            angles = (0, 30, 60)
+        elif loc in ("middle", "m"):
+            angles = (30, 0, -30)
+        elif loc in ("last", "l"):
+            angles = (-60, -30, 0)
         else:
-            colors = [
-                self.color,
-                hsl_to_hex(a1, self.saturation, self.lightness),
-                hsl_to_hex(a2, self.saturation, self.lightness)
-            ]
+            raise ValueError("'loc' should be one of 'first', 'middle' or 'last'")
+        colors = [self.color if angle == 0 else
+                  hsl_to_hex(self._rotate(self.hue, angle), self.saturation,
+                             self.lightness) for angle in angles]
 
         colors = ColorList(ColorString(c) for c in colors)
         if reverse:

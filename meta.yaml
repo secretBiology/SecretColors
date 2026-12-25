@@ -1,5 +1,5 @@
 {% set name = "SecretColors" %}
-{% set version = "2.2.1" %}
+{% set version = "2.3.0" %}
 {% set python_min = python_min | default("3.11") %}
 
 package:

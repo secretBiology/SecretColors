@@ -8,6 +8,7 @@
 
 from SecretColors.helpers.decorators import deprecated_aliases
 import random
+import sys
 import warnings
 from SecretColors._validation import count
 from SecretColors.helpers.decorators import REMOVAL, deprecated
@@ -59,13 +60,20 @@ class ColorMapParent:
 
         :param seed: Seed for random number generation
         """
+        # Subclass constructors sit between this frame and the user's call;
+        # a warning attributed to library code is hidden by default filters.
+        stacklevel, frame = 2, sys._getframe(1)
+        while (frame is not None and frame.f_code.co_name == "__init__"
+               and frame.f_locals.get("self") is self):
+            stacklevel += 1
+            frame = frame.f_back
         warnings.warn(
             f"{type(self).__name__} is deprecated. Use 'from SecretColors import cmaps', "
             "then cmaps.cmap(name, n=..., discrete=False) for named colormaps, "
             "cmaps.from_colors(color_list) instead of from_list(), or "
             "cmaps.colors(name, n=...) for color lists. Set n to your previous color "
             "count and pass palette=... when using a custom palette. "
-            f"{REMOVAL}", DeprecationWarning, stacklevel=2)
+            f"{REMOVAL}", DeprecationWarning, stacklevel=stacklevel)
         if matplotlib is not None and _colors_module(matplotlib) is None:
             raise TypeError(f"First argument should be the matplotlib module "
                             f"(or omitted), not {type(matplotlib)}")

@@ -210,6 +210,8 @@ def _colors(name, palette, n, start, end, space="rgb"):
                                  space)
         return kind, key, result
 
+    if n == 1 and start is None and end is None:
+        return kind, key, [color.shade(color.default, space=space)]
     shades = color.get_all_shades()
     start = min(shades) if start is None else start
     end = max(shades) if end is None else end
@@ -245,7 +247,8 @@ def colors(name: str, *, palette: Union[str, Palette] = PALETTE_IBM,
     :param n: Number of colors. Default: 10 for standard colormaps and the
         largest available set for others. Diverging and sequential
         colormaps are interpolated when `n` is not available. Qualitative
-        colormaps return first `n` colors.
+        colormaps return first `n` colors. A single color of a standard
+        colormap is its default shade, or the `start` shade of a given range.
     :param start: Start of colormap (0-100). For standard colormaps this is
         the starting shade.
     :param end: End of colormap (0-100). For standard colormaps this is the

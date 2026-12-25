@@ -54,7 +54,7 @@ def _get_palette(name: str) -> ParentPalette:
 
 def _validate_object(obj, cls, item_name):
     if not isinstance(obj, cls):
-        raise TypeError(f"'{item_name}' should be {type(cls)}. You have "
+        raise TypeError(f"'{item_name}' should be {cls}. You have "
                         f"provided {type(obj)}")
 
 
@@ -680,8 +680,8 @@ class Palette:
         if name not in data.keys():
             raise KeyError(f"Unfortunately, '{name}' is not found in "
                            f"available naming datasets. Please check "
-                           f"spelling mistake. This search is case sensitive"
-                           f" if 'strict_search' option is enabled.")
+                           f"spelling mistake. CSS and X11 color names are "
+                           f"case sensitive.")
         return Color(name, [self._extract("white").get(), data[name],
                             self._extract("black").get()],
                      [0, 50, 100])

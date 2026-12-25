@@ -98,8 +98,9 @@ def _sample_color(shade: float = None,
 
 def color_docs(func: Callable[P, R]) -> Callable[P, R]:
     doc = _sample_color.__doc__
-    doc = doc.replace("SECRET", func.__name__)
-    func.__doc__ = doc
+    # Docstrings are None under ``python -OO``
+    if doc is not None:
+        func.__doc__ = doc.replace("SECRET", func.__name__)
 
     @functools.wraps(func)
     def wrap(*args, **kwargs):
@@ -136,10 +137,12 @@ def _sample_cmap(self, *, n: int = None,
 def cmap_docs(name, value) -> Callable[[Callable[P, R]], Callable[P, R]]:
     def decorator(func):
         doc = _sample_cmap.__doc__
-        doc = doc.replace("SECRETMAP", name)
-        doc = doc.replace("SNAME", value)
-        doc = doc.replace("METHOD_NAME", func.__name__)
-        func.__doc__ = doc
+        # Docstrings are None under ``python -OO``
+        if doc is not None:
+            doc = doc.replace("SECRETMAP", name)
+            doc = doc.replace("SNAME", value)
+            doc = doc.replace("METHOD_NAME", func.__name__)
+            func.__doc__ = doc
 
         @functools.wraps(func)
         def wrap(*args, **kwargs):

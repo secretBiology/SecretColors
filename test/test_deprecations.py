@@ -78,6 +78,14 @@ def test_colormap_migration_guidance(cls):
     assert "removed in the next major release" in message
 
 
+@pytest.mark.parametrize("cls", [ColorMap, BrewerMap, TableauMap])
+def test_colormap_deprecation_points_at_caller(cls):
+    # Python hides DeprecationWarning by default unless it is attributed to user code
+    with pytest.warns(DeprecationWarning) as caught:
+        cls()
+    assert caught[0].filename == __file__
+
+
 def test_colormap_count_property_migration_guidance():
     with pytest.warns(DeprecationWarning):
         colormap = ColorMap()

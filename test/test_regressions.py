@@ -4,6 +4,8 @@ import copy
 import hashlib
 import json
 import pickle
+import subprocess
+import sys
 import warnings
 from pathlib import Path
 
@@ -262,3 +264,21 @@ def test_reject_invalid_image_alpha():
     for value in (-1, 256, 1.5, True, float("nan")):
         with pytest.raises((TypeError, ValueError)):
             extract_palette("unused.png", min_alpha=value)
+
+
+def test_import_survives_stripped_docstrings():
+    # python -OO removes the docstrings which the color and colormap decorators template
+    code = "import SecretColors, SecretColors.cmaps; print(SecretColors.Palette().red())"
+    result = subprocess.run([sys.executable, "-OO", "-B", "-c", code],
+                            capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "#fa4d56"
+
+
+def test_error_messages_name_the_real_problem():
+    with pytest.raises(TypeError, match="'name' should be <class 'str'>"):
+        Palette(1)
+    with pytest.raises(ValueError, match="^red is an invalid hex color"):
+        ColorWheel("red")
+    with pytest.raises(KeyError, match="names are case sensitive"):
+        Palette().get("Aquamarine")

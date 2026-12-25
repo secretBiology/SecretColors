@@ -359,8 +359,8 @@ distinct_colors(8)
 
 ```python
 p = Palette(seed=42)                    # reproducible, never touches global random state
-p.random()                              # one random color
 p.random(n=3, shade=30)      # ['#a6c8ff', '#ffb3b8', '#c6c6c6']
+p.random()                              # one random color
 p.random(n=5, avoid=["gray"])
 p.random_gradient(n=5)       # gradient between two complementary colors
 

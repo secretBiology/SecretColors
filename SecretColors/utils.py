@@ -121,7 +121,7 @@ def cmyk_to_cmy(c, m, y, k):
     :param m: Magenta
     :param y: Yellow
     :param k: Black
-    :return: Cyan, Magenta, Black
+    :return: Cyan, Magenta, Yellow
     """
     _validate(c, m, y, k)
     c2 = min(1, c * (1 - k) + k)
@@ -141,7 +141,7 @@ def rgb_to_hsv(r, g, b):
     :param r: Red (0 to 1)
     :param g: Green (0 to 1)
     :param b: Blue (0 to 1)
-    :return: (Hue, Saturation, Lightness) on the scale of (0 to 1)
+    :return: (Hue, Saturation, Value) on the scale of (0 to 1)
     """
 
     _validate(r, g, b)
@@ -159,7 +159,7 @@ def rgb_to_hsv(r, g, b):
     elif v_max == b:
         h = ((r - g) / diff) + 4
     else:
-        raise Exception("Something went wrong in converting HSV to RGB")
+        raise Exception("Something went wrong in converting RGB to HSV")
 
     h = h * 60  # H in 0-360 range
     h = h / 360  # H in 0-1 range
@@ -303,7 +303,7 @@ def hsl_to_rgb(h, s, l) -> tuple:
     return r, g, b
 
 
-def rgb_to_rgb255(r: float, g: float, b: float) -> Tuple[float, float, float]:
+def rgb_to_rgb255(r: float, g: float, b: float) -> Tuple[int, int, int]:
     """
     Converts 0-1 based RGB into 0-255 based RGB
 
@@ -388,11 +388,11 @@ def hex_to_rgb(hex_string: str):
     if hasattr(hex_string, "_value"):
         value = ColorValue.parse(hex_string)
         return value.rgba if len(hex_string) in (5, 9) else value.rgb
-    hex_string = _sanitize_hex(hex_string)
+    sanitized = _sanitize_hex(hex_string)
     c = []
-    for x in range(0, len(hex_string), 2):
+    for x in range(0, len(sanitized), 2):
         try:
-            c.append(int(hex_string[x: x + 2], 16) / 255)
+            c.append(int(sanitized[x: x + 2], 16) / 255)
         except ValueError:
             raise ValueError(f"{hex_string} is an invalid hex color") from None
     return tuple(c)
@@ -1043,7 +1043,7 @@ def get_complementary(hex_color: str):
     """
     Returns complementary color
 
-    >>> get_complementary("#fb4b53") # '#4afaf3'
+    >>> get_complementary("#fb4b53") # '#4bfbf3'
 
     :param hex_color: Hex color
     :return: Complementary Hex color
